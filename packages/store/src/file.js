@@ -122,10 +122,23 @@ export async function fileCreateOrUpdate(
     const fileBuffer =
       Buffer.isBuffer(source) ? source : await streamToBuffer(source);
 
-    source = await fileTransformInPlaceInternal(
-      fileBuffer,
-      options.fileTransformInPlaceOptions,
-    );
+    try {
+      source = await fileTransformInPlaceInternal(
+        fileBuffer,
+        options.fileTransformInPlaceOptions,
+      );
+    } catch (e) {
+      // The content type comes from the magic bytes or the file name, neither of which
+      // proves that sharp can decode the bytes. Truncated or mislabeled uploads fail
+      // here, before anything is stored.
+      throw AppError.validationError(
+        "file.createOrUpdate.invalidImage",
+        {
+          contentType: props.contentType,
+        },
+        e,
+      );
+    }
 
     if (props.contentType === "image/svg+xml") {
       // After the transform, svgs are converted as png's

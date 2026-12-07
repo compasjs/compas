@@ -21,6 +21,7 @@ import {
   fileSyncDeletedWithObjectStorage,
   fileVerifyAccessToken,
 } from "./file.js";
+import { queryFile } from "./generated/database/file.js";
 import { queryJob } from "./generated/database/job.js";
 import { validateStoreFileResponse } from "./generated/store/validators.js";
 import { queries } from "./generated.js";
@@ -296,6 +297,49 @@ test("store/file", (t) => {
           "metadata is stripped",
         );
         t.equal(file.contentType, "image/jpeg");
+      });
+
+      t.test("undecodable image is rejected without storing it", async (t) => {
+        const id = uuid();
+
+        try {
+          // No magic bytes match, so the name decides the content type.
+          await fileCreateOrUpdate(
+            sql,
+            s3Client,
+            {
+              bucketName: testBucketName,
+              allowedContentTypes: ["image/png", "image/jpeg"],
+              fileTransformInPlaceOptions: {},
+            },
+            {
+              id,
+              name: "image.png",
+            },
+            Buffer.from("not an image"),
+          );
+          t.fail("should reject the undecodable image");
+        } catch (e) {
+          t.equal(e.key, "file.createOrUpdate.invalidImage");
+          t.equal(e.status, 400);
+          t.equal(e.info.contentType, "image/png");
+          t.ok(e.cause instanceof Error);
+        }
+
+        const files = await queryFile({ where: { id } }).exec(sql);
+        t.equal(files.length, 0);
+
+        try {
+          await s3Client.send(
+            new HeadObjectCommand({
+              Key: id,
+              Bucket: testBucketName,
+            }),
+          );
+          t.fail("object should not be stored");
+        } catch (e) {
+          t.equal(e.name, "NotFound");
+        }
       });
     });
 

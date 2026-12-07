@@ -86,6 +86,9 @@ needs to be used.
 - `file.createOrUpdate.invalidName` -> When name is not specified.
 - `file.createOrUpdate.invalidContentType` -> When the content type is not one of
   `allowedContentTypes`.
+- `file.createOrUpdate.invalidImage` -> When `fileTransformInPlaceOptions` is passed and
+  the image can't be decoded, for example a truncated image or a non-image file with an
+  image extension.
 
 ## Securing file downloads
 
