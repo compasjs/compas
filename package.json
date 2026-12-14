@@ -15,7 +15,7 @@
   "devDependencies": {
     "@lightbase/eslint-config": "4.4.0",
     "@types/lodash": "*",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@types/react": "*",
     "@tanstack/react-query": "5.108.6",
     "axios": "1.22.0",
